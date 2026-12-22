@@ -64,3 +64,59 @@ export const CHAMPIONS = [
 ];
 
 export const CHAMP_BY_ID = Object.fromEntries(CHAMPIONS.map((c) => [c.id, c]));
+
+export const DDRAGON_VERSION = '16.24.1';
+
+const DDRAGON_KEYS = {
+  ksante: 'KSante',
+  rumble: 'Rumble',
+  gnar: 'Gnar',
+  renekton: 'Renekton',
+  jax: 'Jax',
+  ornn: 'Ornn',
+  aatrox: 'Aatrox',
+  jayce: 'Jayce',
+  camille: 'Camille',
+  vi: 'Vi',
+  sejuani: 'Sejuani',
+  maokai: 'Maokai',
+  viego: 'Viego',
+  nidalee: 'Nidalee',
+  jarvan: 'JarvanIV',
+  xin: 'XinZhao',
+  lee: 'LeeSin',
+  zyra: 'Zyra',
+  azir: 'Azir',
+  ori: 'Orianna',
+  taliyah: 'Taliyah',
+  ahri: 'Ahri',
+  corki: 'Corki',
+  yone: 'Yone',
+  sylas: 'Sylas',
+  galio: 'Galio',
+  leblanc: 'Leblanc',
+  varus: 'Varus',
+  kalista: 'Kalista',
+  kaisa: 'Kaisa',
+  ezreal: 'Ezreal',
+  jinx: 'Jinx',
+  jhin: 'Jhin',
+  ashe: 'Ashe',
+  caitlyn: 'Caitlyn',
+  aphelios: 'Aphelios',
+  rell: 'Rell',
+  nautilus: 'Nautilus',
+  rakan: 'Rakan',
+  renata: 'Renata',
+  braum: 'Braum',
+  alistar: 'Alistar',
+  leona: 'Leona',
+  tahm: 'TahmKench',
+  karma: 'Karma'
+};
+
+export function getChampIconUrl(id) {
+  const key = DDRAGON_KEYS[id];
+  if (!key) return '';
+  return `https://ddragon.leagueoflegends.com/cdn/${DDRAGON_VERSION}/img/champion/${key}.png`;
+}

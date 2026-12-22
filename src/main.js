@@ -1,4 +1,4 @@
-import { CHAMPIONS, CHAMP_BY_ID, ROLES } from './data/champions.js';
+import { CHAMPIONS, CHAMP_BY_ID, ROLES, getChampIconUrl } from './data/champions.js';
 import { OPPONENT_PROFILES, FEARLESS_PRESET_BO5, SAMPLE_GRID_JSON } from './data/scouting.js';
 import { FearlessDraftEngine } from './engine/draftEngine.js';
 import {
@@ -9,7 +9,14 @@ import {
   buildCoachDossierMarkdown
 } from './engine/analytics.js';
 import { parseGridScoutingJson } from './engine/gridParser.js';
-import { renderCompRadarSvg, renderPowerCurveSvg } from './ui/charts.js';
+import { renderCompRadarSvg, renderPowerCurveSvg, renderRiftTacticalMapSvg } from './ui/charts.js';
+
+function champAvatarHtml(champ, sizeClass = 'av-md') {
+  if (!champ) return '';
+  const url = getChampIconUrl(champ.id);
+  const initials = champ.name.slice(0, 2).toUpperCase();
+  return `<span class="champ-av ${sizeClass}" data-initials="${initials}"><img src="${url}" alt="${champ.name}" loading="lazy" onerror="this.remove()" /></span>`;
+}
 
 const engine = new FearlessDraftEngine({ fearlessEnabled: true, maxGames: 5 });
 const opponents = [...OPPONENT_PROFILES];
@@ -82,7 +89,7 @@ function renderSideBoard(side) {
     .map((cid, idx) => {
       const isTurn = step && step.side === side && step.action === 'BAN' && step.slot === idx;
       const c = cid ? CHAMP_BY_ID[cid] : null;
-      return `<div class="ban-slot ${c ? 'filled' : ''} ${isTurn ? 'active-turn' : ''}">${c ? c.name : `B${idx + 1}`}</div>`;
+      return `<div class="ban-slot ${c ? 'filled' : ''} ${isTurn ? 'active-turn' : ''}" title="${c ? `Banned: ${c.name}` : `Ban ${idx + 1}`}">${c ? `${champAvatarHtml(c, 'av-ban')}<span class="ban-name">${c.name}</span>` : `B${idx + 1}`}</div>`;
     })
     .join('');
 
@@ -94,9 +101,12 @@ function renderSideBoard(side) {
       const cls = c ? (side === 'BLUE' ? 'filled-blue' : 'filled-red') : '';
       return `
         <div class="pick-slot ${cls} ${isTurn ? 'active-turn' : ''}">
-          <div>
-            <div class="pick-name">${c ? c.name : `${side === 'BLUE' ? 'C9' : getActiveOpponent().tag} PICK ${idx + 1}`}</div>
-            <div class="pick-meta">${c ? `${c.roles.join('/')} · ${c.cls}` : isTurn ? 'SELECTING NOW...' : 'Pending'}</div>
+          <div class="pick-left">
+            ${c ? champAvatarHtml(c, 'av-pick') : `<span class="champ-av av-pick empty-av">${idx + 1}</span>`}
+            <div>
+              <div class="pick-name">${c ? c.name : `${side === 'BLUE' ? 'C9' : getActiveOpponent().tag} PICK ${idx + 1}`}</div>
+              <div class="pick-meta">${c ? `${c.roles.join('/')} · ${c.cls}` : isTurn ? 'SELECTING NOW...' : 'Pending'}</div>
+            </div>
           </div>
           ${c ? `<span class="tier-pill">${c.tier}</span>` : ''}
         </div>
@@ -148,10 +158,15 @@ function renderCoPilot() {
       <div class="rec-item" data-champ="${r.champ.id}">
         <div>
           <div class="rec-top">
-            <span class="rec-name">${r.champ.name}</span>
+            <div class="rec-head-left">
+              ${champAvatarHtml(r.champ, 'av-sm')}
+              <div>
+                <div class="rec-name">${r.champ.name}</div>
+                <div class="champ-tile-sub">${r.champ.roles.join('/')} · ${r.champ.tier}</div>
+              </div>
+            </div>
             <span class="rec-delta">${r.winDelta >= 0 ? '+' : ''}${r.winDelta}%</span>
           </div>
-          <div class="champ-tile-sub">${r.champ.roles.join('/')} · ${r.champ.tier}</div>
           <div class="rec-reason">${r.reason}</div>
         </div>
         <button class="rec-cta" type="button">${step.action} NOW</button>
@@ -188,11 +203,16 @@ function renderChampionPool() {
       const stamp = lockedGame ? `<span class="lock-stamp">🔒 G${lockedGame}</span>` : isUsed ? `<span class="lock-stamp">USED</span>` : `<span class="tier-pill">${c.tier}</span>`;
       return `
         <button class="champ-tile ${lockedGame ? 'fearless-locked' : ''}" data-champ="${c.id}" type="button" ${disabled ? 'disabled' : ''}>
-          <div class="champ-tile-top">
-            <span class="champ-tile-name">${c.name}</span>
-            ${stamp}
+          <div class="champ-tile-row">
+            ${champAvatarHtml(c, 'av-grid')}
+            <div class="champ-tile-info">
+              <div class="champ-tile-top">
+                <span class="champ-tile-name">${c.name}</span>
+                ${stamp}
+              </div>
+              <div class="champ-tile-sub">${c.roles.join('/')} · ${c.cls}</div>
+            </div>
           </div>
-          <div class="champ-tile-sub">${c.roles.join('/')} · ${c.cls}</div>
         </button>
       `;
     })
@@ -230,9 +250,10 @@ function renderScoutingTab() {
     const ids = opp.comfortPools[role] || [];
     const pills = ids
       .map((id) => {
-        const name = CHAMP_BY_ID[id]?.name || id;
+        const c = CHAMP_BY_ID[id];
+        const name = c?.name || id;
         const gNum = locked.get(id);
-        return `<span class="c-pill ${gNum ? 'locked' : ''}">${name}${gNum ? ` (G${gNum} 🔒)` : ''}</span>`;
+        return `<span class="c-pill ${gNum ? 'locked' : ''}">${c ? champAvatarHtml(c, 'av-xs') : ''}${name}${gNum ? ` (G${gNum} 🔒)` : ''}</span>`;
       })
       .join('');
     return `<div class="comfort-row"><span class="comfort-role">${role}</span><div class="comfort-pills">${pills}</div></div>`;
@@ -248,17 +269,24 @@ function renderScoutingTab() {
         <div class="kpi-box"><span>FIRST BLOOD</span><strong style="color:#FBBF24">${opp.firstBloodRate}%</strong></div>
       </div>
 
-      <div class="box-title">OBJECTIVE PRIORITY &amp; CONTROL RATE (${opp.sampleGames} PRO GAMES)</div>
-      <div class="obj-bars">
-        <div class="obj-row"><span>Voidgrubs</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.voidgrubsPct}%"></div></div><strong>${opp.objectives.voidgrubsPct}%</strong></div>
-        <div class="obj-row"><span>First Drake</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.firstDrakePct}%"></div></div><strong>${opp.objectives.firstDrakePct}%</strong></div>
-        <div class="obj-row"><span>Rift Herald</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.heraldPct}%"></div></div><strong>${opp.objectives.heraldPct}%</strong></div>
-        <div class="obj-row"><span>First Baron</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.baronFirstPct}%"></div></div><strong>${opp.objectives.baronFirstPct}%</strong></div>
-      </div>
-
-      <div class="comp-box" style="margin-top:14px">
-        <div class="box-title">JUNGLE PATHING TENDENCY (TOP ${opp.jungleTendency.topPathPct}% / BOT ${opp.jungleTendency.botPathPct}%)</div>
-        <p style="color:#cbd5e1;line-height:1.5">${opp.jungleTendency.note}</p>
+      <div class="scouting-visual-split">
+        <div>
+          <div class="box-title">SUMMONER'S RIFT TACTICAL HEATMAP</div>
+          ${renderRiftTacticalMapSvg(opp)}
+        </div>
+        <div>
+          <div class="box-title">OBJECTIVE PRIORITY (${opp.sampleGames} PRO GAMES)</div>
+          <div class="obj-bars">
+            <div class="obj-row"><span>Voidgrubs</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.voidgrubsPct}%"></div></div><strong>${opp.objectives.voidgrubsPct}%</strong></div>
+            <div class="obj-row"><span>First Drake</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.firstDrakePct}%"></div></div><strong>${opp.objectives.firstDrakePct}%</strong></div>
+            <div class="obj-row"><span>Rift Herald</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.heraldPct}%"></div></div><strong>${opp.objectives.heraldPct}%</strong></div>
+            <div class="obj-row"><span>First Baron</span><div class="obj-track"><div class="obj-fill" style="width:${opp.objectives.baronFirstPct}%"></div></div><strong>${opp.objectives.baronFirstPct}%</strong></div>
+          </div>
+          <div class="comp-box" style="margin-top:14px">
+            <div class="box-title">JUNGLE PATHING (TOP ${opp.jungleTendency.topPathPct}% / BOT ${opp.jungleTendency.botPathPct}%)</div>
+            <p style="color:#cbd5e1;line-height:1.5;font-size:12px">${opp.jungleTendency.note}</p>
+          </div>
+        </div>
       </div>
     </div>
 
