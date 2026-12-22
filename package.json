@@ -1,0 +1,20 @@
+{
+  "name": "stratos-draft",
+  "version": "1.0.0",
+  "description": "Stratos Draft — League of Legends Bo5 Fearless Draft & Macro Scouting War Room built for Cloud9 x JetBrains: Sky's The Limit Hackathon.",
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 8090",
+    "test": "node --test tests/draftEngine.test.mjs"
+  },
+  "keywords": [
+    "league-of-legends",
+    "fearless-draft",
+    "esports",
+    "scouting",
+    "cloud9",
+    "jetbrains",
+    "grid-api"
+  ],
+  "license": "MIT"
+}

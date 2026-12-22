@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stratos Draft · Cloud9 Bo5 Fearless Draft &amp; Macro Scouting War Room</title>
+  <meta name="description" content="Pro League of Legends Bo5 Fearless Draft simulator, explainable Coach Co-Pilot, and automated Macro Scouting dossier with GRID JSON import." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="warroom-shell">
+    <!-- Top Esports Broadcast Header -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <div class="brand-badge">S9</div>
+        <div>
+          <div class="brand-name">STRATOS DRAFT</div>
+          <div class="brand-sub">BO5 FEARLESS DRAFT &amp; MACRO SCOUTING WAR ROOM</div>
+        </div>
+      </div>
+
+      <nav class="tab-nav" aria-label="Workspace Views">
+        <button class="tab-btn active" data-tab="draft" type="button">⚔ Draft War Room</button>
+        <button class="tab-btn" data-tab="scouting" type="button">📊 Opponent Scouting</button>
+        <button class="tab-btn" data-tab="grid" type="button">📥 GRID JSON Import</button>
+      </nav>
+
+      <div class="top-controls">
+        <label class="opp-select-wrap">
+          <span>OPPONENT</span>
+          <select id="opponentSelect" aria-label="Select Opponent Team"></select>
+        </label>
+        <button id="btnLoadPreset" class="btn-chip accent" type="button" title="Load realistic LCS Bo5 Game 3 Fearless Pinch">⚡ Bo5 G3 Preset</button>
+        <button id="btnResetSeries" class="btn-chip" type="button" title="Reset entire Bo5 series to Game 1">↺ New Bo5</button>
+        <button id="btnExportBrief" class="btn-chip primary" type="button">⬇ Coach Brief (.md)</button>
+      </div>
+    </header>
+
+    <!-- Bo5 Series Strip -->
+    <section class="series-strip" aria-label="Bo5 Series Navigation">
+      <div class="series-games" id="seriesGamesBar"></div>
+      <div class="series-meta">
+        <span class="meta-pill fearless-pill" id="fearlessCounter">🔒 0 FEARLESS LOCKED</span>
+        <span class="meta-pill" id="phaseIndicator">BAN PHASE 1 · STEP 1 / 20</span>
+        <button id="btnUndo" class="btn-mini" type="button">↩ Undo</button>
+        <button id="btnAdvanceGame" class="btn-mini advance hidden" type="button">Lock &amp; Start Next Game →</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: DRAFT WAR ROOM -->
+    <main id="tab-draft" class="draft-grid">
+      <!-- Left: BLUE SIDE (Cloud9) -->
+      <aside class="panel side-panel blue-side">
+        <div class="side-header">
+          <div>
+            <span class="side-tag blue-tag">BLUE SIDE</span>
+            <h2>CLOUD9</h2>
+          </div>
+          <div class="prob-badge blue-prob" id="blueProbText">51.5%</div>
+        </div>
+
+        <div class="ban-row" id="blueBans"></div>
+        <div class="pick-list" id="bluePicks"></div>
+
+        <div class="comp-box">
+          <div class="box-title">DAMAGE PROFILE</div>
+          <div class="dmg-bar" id="blueDmgBar"></div>
+          <div class="dmg-legend" id="blueDmgLegend"></div>
+        </div>
+
+        <div class="comp-box">
+          <div class="box-title">COACH DIAGNOSTICS</div>
+          <ul class="warning-list" id="blueWarnings"></ul>
+        </div>
+      </aside>
+
+      <!-- Center: COACH CO-PILOT + CHAMPION POOL -->
+      <section class="panel center-panel">
+        <!-- Win Prob Tug of War -->
+        <div class="winprob-card">
+          <div class="winprob-header">
+            <span class="blue-text">C9 BLUE <strong id="barBluePct">51.5%</strong></span>
+            <span id="turnBanner" class="turn-banner">BLUE SIDE · BAN 1</span>
+            <span class="red-text"><strong id="barRedPct">48.5%</strong> <span id="oppTagLabel">TL</span> RED</span>
+          </div>
+          <div class="tug-track">
+            <div class="tug-blue" id="tugBlueFill" style="width: 51.5%"></div>
+          </div>
+        </div>
+
+        <!-- Explainable Coach Co-Pilot -->
+        <div class="copilot-card">
+          <div class="copilot-header">
+            <div>
+              <h3>COACH CO-PILOT · TOP 5 RECOMMENDATIONS</h3>
+              <small id="copilotSub">Quantified by matchup counter, team synergy, Fearless pinch &amp; opponent comfort</small>
+            </div>
+            <span class="live-chip">LIVE MATH</span>
+          </div>
+          <div class="rec-list" id="recList"></div>
+        </div>
+
+        <!-- Champion Pool Filter & Grid -->
+        <div class="pool-card">
+          <div class="pool-toolbar">
+            <div class="role-tabs" id="roleTabs">
+              <button class="role-btn active" data-role="ALL" type="button">ALL</button>
+              <button class="role-btn" data-role="TOP" type="button">TOP</button>
+              <button class="role-btn" data-role="JGL" type="button">JGL</button>
+              <button class="role-btn" data-role="MID" type="button">MID</button>
+              <button class="role-btn" data-role="BOT" type="button">BOT</button>
+              <button class="role-btn" data-role="SUP" type="button">SUP</button>
+            </div>
+            <div class="pool-search-wrap">
+              <input id="champSearch" type="search" placeholder="Search champion..." autocomplete="off" />
+              <label class="toggle-check">
+                <input id="hideLockedCheck" type="checkbox" />
+                <span>Hide Locked</span>
+              </label>
+            </div>
+          </div>
+          <div class="champ-grid" id="champGrid"></div>
+        </div>
+      </section>
+
+      <!-- Right: RED SIDE (Opponent) + LIVE ANALYTICS -->
+      <aside class="panel side-panel red-side">
+        <div class="side-header">
+          <div>
+            <span class="side-tag red-tag">RED SIDE</span>
+            <h2 id="redTeamName">TEAM LIQUID HONDA</h2>
+          </div>
+          <div class="prob-badge red-prob" id="redProbText">48.5%</div>
+        </div>
+
+        <div class="ban-row" id="redBans"></div>
+        <div class="pick-list" id="redPicks"></div>
+
+        <div class="analytics-card">
+          <div class="box-title">5-AXIS COMP RADAR <span class="legend-inline"><i class="dot-b"></i>C9 <i class="dot-r"></i>OPP</span></div>
+          <div id="radarMount"></div>
+        </div>
+
+        <div class="analytics-card">
+          <div class="box-title">POWER SPIKE CURVE (OBJECTIVE WINDOWS)</div>
+          <div id="curveMount"></div>
+        </div>
+
+        <div class="analytics-card">
+          <div class="box-title">FEARLESS POOL PRESSURE BY ROLE</div>
+          <div class="pool-health-list" id="poolHealthList"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- TAB 2: OPPONENT MACRO SCOUTING -->
+    <section id="tab-scouting" class="scouting-view hidden">
+      <div class="scouting-grid" id="scoutingContent"></div>
+    </section>
+
+    <!-- TAB 3: GRID JSON IMPORT -->
+    <section id="tab-grid" class="grid-view hidden">
+      <div class="panel grid-import-card">
+        <div class="grid-header">
+          <div>
+            <h2>GRID SERIES STATE / SCOUTING JSON IMPORTER</h2>
+            <p>Ingest official GRID esports data feeds (or custom coaching JSON) directly into the Fearless Draft Co-Pilot &amp; Macro Scouting Dashboard. Works 100% client-side with zero API key exposure.</p>
+          </div>
+          <button id="btnLoadSampleGrid" class="btn-chip accent" type="button">⚡ Load Sample GRID Payload (G2 Esports)</button>
+        </div>
+
+        <textarea id="gridJsonInput" rows="14" placeholder="Paste GRID Series State JSON here..."></textarea>
+
+        <div class="grid-actions">
+          <button id="btnParseGrid" class="btn-chip primary" type="button">✓ Import Into War Room</button>
+          <span id="gridStatusMsg" class="grid-status"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
