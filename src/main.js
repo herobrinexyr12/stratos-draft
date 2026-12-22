@@ -25,6 +25,7 @@ let selectedRole = 'ALL';
 let searchQuery = '';
 let hideLocked = false;
 let activeTab = 'draft';
+let activeMapLayer = 'jungle'; // 'jungle' | 'vision' | 'dives'
 
 const opponentSelect = document.getElementById('opponentSelect');
 const seriesGamesBar = document.getElementById('seriesGamesBar');
@@ -271,8 +272,15 @@ function renderScoutingTab() {
 
       <div class="scouting-visual-split">
         <div>
-          <div class="box-title">SUMMONER'S RIFT TACTICAL HEATMAP</div>
-          ${renderRiftTacticalMapSvg(opp)}
+          <div class="box-title">
+            <span>SUMMONER'S RIFT TACTICAL MAP</span>
+          </div>
+          <div class="role-tabs" style="margin-bottom:8px">
+            <button class="role-btn map-layer-btn ${activeMapLayer === 'jungle' ? 'active' : ''}" data-layer="jungle" type="button">Jungle &amp; Obj</button>
+            <button class="role-btn map-layer-btn ${activeMapLayer === 'vision' ? 'active' : ''}" data-layer="vision" type="button">Vision Wards</button>
+            <button class="role-btn map-layer-btn ${activeMapLayer === 'dives' ? 'active' : ''}" data-layer="dives" type="button">Swap &amp; Dives</button>
+          </div>
+          ${renderRiftTacticalMapSvg(opp, activeMapLayer)}
         </div>
         <div>
           <div class="box-title">OBJECTIVE PRIORITY (${opp.sampleGames} PRO GAMES)</div>
@@ -299,6 +307,13 @@ function renderScoutingTab() {
       </div>
     </div>
   `;
+
+  document.querySelectorAll('.map-layer-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeMapLayer = btn.dataset.layer;
+      renderScoutingTab();
+    });
+  });
 }
 
 function renderAll() {
